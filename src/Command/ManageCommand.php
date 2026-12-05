@@ -245,7 +245,7 @@ final class ManageCommand extends Command
         $stoppedProcesses = 0;
 
         $status = $this->supervisor->getProgramsStatus($programs);
-        foreach ($status as $programName => $supervisorProcesses) {
+        foreach ($status as $supervisorProcesses) {
             if (0 === \count($supervisorProcesses)) {
                 ++$stoppedProcesses;
             }
