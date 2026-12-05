@@ -29,16 +29,16 @@
         "psr/http-client": "^1.0",
         "psr/log": "^1.1|^2|^3",
         "supervisorphp/supervisor": "^5.1",
-        "symfony/config": "^6.4|^7.4|^8.0",
-        "symfony/console": "^6.4|^7.4|^8.0",
-        "symfony/dependency-injection": "^6.4|^7.4|^8.0",
-        "symfony/framework-bundle": "^6.4|^7.4|^8.0",
-        "symfony/http-client": "^6.4|^7.4|^8.0",
-        "symfony/http-kernel": "^6.4|^7.4|^8.0",
-        "symfony/mailer": "^6.4|^7.4|^8.0",
-        "symfony/messenger": "^6.4|^7.4|^8.0",
-        "symfony/twig-bridge": "^6.4|^7.4|^8.0",
-        "symfony/twig-bundle": "^6.4|^7.4|^8.0",
+        "symfony/config": "^7.4|^8.1",
+        "symfony/console": "^7.4|^8.1",
+        "symfony/dependency-injection": "^7.4|^8.1",
+        "symfony/framework-bundle": "^7.4|^8.1",
+        "symfony/http-client": "^7.4|^8.1",
+        "symfony/http-kernel": "^7.4|^8.1",
+        "symfony/mailer": "^7.4|^8.1",
+        "symfony/messenger": "^7.4|^8.1",
+        "symfony/twig-bridge": "^7.4|^8.1",
+        "symfony/twig-bundle": "^7.4|^8.1",
         "twig/twig": "^2.12.0|^3.0"
     },
     "require-dev": {
@@ -50,8 +50,8 @@
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
         "phpunit/phpunit": "^11",
-        "symfony/doctrine-messenger": "^6.4|^7.4|^8.0",
-        "symfony/yaml": "^6.4|^7.4|^8.0"
+        "symfony/doctrine-messenger": "^7.4|^8.1",
+        "symfony/yaml": "^7.4|^8.1"
     },
     "config": {
         "sort-packages": true,

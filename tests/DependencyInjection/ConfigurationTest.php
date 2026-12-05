@@ -230,7 +230,7 @@ class ConfigurationTest extends TestCase
     public function testMailerToChidlrenNotScalar(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('scalar');
+        $this->expectExceptionMessage('string');
         $this->processConfiguration([
             'supervisor' => [
                 'host' => '127.0.0.1',

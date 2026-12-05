@@ -191,11 +191,7 @@ class WorkflowTest extends AbstractTestCase
     protected function getCommandTester(): CommandTester
     {
         $application = new Application();
-        if (method_exists($application, 'addCommand')) {
-            $application->addCommand(self::getContainer()->get(ManageCommand::class));
-        } else { // @legacy SF <= 7.4
-            $application->add(self::getContainer()->get(ManageCommand::class));
-        }
+        $application->addCommand(self::getContainer()->get(ManageCommand::class));
 
         return new CommandTester($application->find('ecommit:supervisor'));
     }

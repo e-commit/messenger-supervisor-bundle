@@ -7,12 +7,3 @@ parameters:
             identifier: method.internalClass
             paths:
                 - tests/
-
-        # @legacy SF <= 7.4
-        -
-            message: '#Call to function method_exists\(\) with Symfony\\Component\\Console\\Application and .addCommand. will always evaluate to true#'
-        -
-            identifier: method.deprecated
-            message: '#Call to deprecated method add\(\) of class Symfony\\Component\\Console\\Application#'
-            paths:
-                - tests/
