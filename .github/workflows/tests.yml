@@ -28,25 +28,25 @@ jobs:
                         description: 'with SF 8.2.* lowest'
 
                     #Symfony versions
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '7.4.*'
                         description: 'with SF 7.4.*'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '7.4.*@dev'
                         description: 'with SF 7.4.* dev'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '8.1.*'
                         description: 'with SF 8.1.*'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '8.1.*@dev'
                         description: 'with SF 8.1.* dev'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '8.2.*'
                         description: 'with SF 8.2.*'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '8.2.*@dev'
                         description: 'with SF 8.2.* dev'
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         symfony-version: '8.3.*@dev'
                         description: 'with SF 8.3.* dev'
 
@@ -55,6 +55,7 @@ jobs:
                     -   php-version: '8.3'
                     -   php-version: '8.4'
                     -   php-version: '8.5'
+                    -   php-version: '8.6'
 
                     #CS
                     -   php-version: '8.5'
@@ -62,7 +63,7 @@ jobs:
                         coding-standards: true
 
                     # Dependencies
-                    -   php-version: '8.5'
+                    -   php-version: '8.6'
                         description: 'with Analyze dependencies'
                         analyze-dependencies: true
 
