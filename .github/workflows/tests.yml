@@ -6,6 +6,10 @@ on:
     schedule:
         - cron: '30 7 * * 1'
 
+# Read-only token: the jobs only read the repository (e.g. a compromised dependency could not push with the token)
+permissions:
+    contents: read
+
 jobs:
     tests:
         if: (github.event_name == 'schedule' && github.repository == 'e-commit/messenger-supervisor-bundle') || (github.event_name != 'schedule')
@@ -79,6 +83,8 @@ jobs:
         steps:
             -   name: Checkout
                 uses: actions/checkout@v2
+                with:
+                    persist-credentials: false # The token is not kept in the Git configuration (not needed after the checkout)
 
             -   name: Install system dependencies
                 if: matrix.coding-standards != true && matrix.static-analysis != true
