@@ -22,8 +22,11 @@ Available features :
 Install the bundle with Composer : In your project directory, execute the following command :
 
 ```bash
-$ composer require ecommit/messenger-supervisor-bundle
+$ composer require e-commit/messenger-supervisor-bundle
 ```
+
+> **_NOTE:_** Before version 1.7.0, this package was named `ecommit/messenger-supervisor-bundle` (same code and PHP
+> namespace): replace it with `e-commit/messenger-supervisor-bundle` in your `composer.json`.
 
 Enable the bundle in the `config/bundles.php` file for your project :
 

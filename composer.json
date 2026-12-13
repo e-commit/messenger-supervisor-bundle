@@ -1,5 +1,5 @@
 {
-    "name": "ecommit/messenger-supervisor-bundle",
+    "name": "e-commit/messenger-supervisor-bundle",
     "description": "Use symfony/messenger with Supervisor",
     "keywords": ["symfony", "messenger", "supervisor", "symfony-bundle"],
     "type": "library",
@@ -40,6 +40,9 @@
         "symfony/twig-bridge": "^7.4|^8.1",
         "symfony/twig-bundle": "^7.4|^8.1",
         "twig/twig": "^3.21"
+    },
+    "replace": {
+        "ecommit/messenger-supervisor-bundle": "self.version"
     },
     "require-dev": {
         "doctrine/dbal": "^3.7|^4.0",
