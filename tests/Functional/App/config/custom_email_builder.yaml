@@ -1,0 +1,7 @@
+# Email builder of the application, as in the README
+parameters:
+    ecommit_messenger_supervisor.error_email_builder_service: Ecommit\MessengerSupervisorBundle\Tests\Functional\App\Mailer\CustomErrorEmailBuilder
+
+services:
+    Ecommit\MessengerSupervisorBundle\Tests\Functional\App\Mailer\CustomErrorEmailBuilder:
+        autowire: true

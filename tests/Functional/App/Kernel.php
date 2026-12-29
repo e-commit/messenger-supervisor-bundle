@@ -29,6 +29,12 @@ class Kernel extends BaseKernel
      */
     public const ENVIRONMENT_MONOLOG = 'test_monolog';
 
+    /**
+     * Environment with an email builder of the application (ecommit_messenger_supervisor.error_email_builder_service
+     * parameter).
+     */
+    public const ENVIRONMENT_CUSTOM_EMAIL_BUILDER = 'test_custom_email_builder';
+
     public function registerContainerConfiguration(LoaderInterface $loader): void
     {
         $loader->load(__DIR__.'/config/framework.yaml');
@@ -37,6 +43,9 @@ class Kernel extends BaseKernel
         $loader->load(__DIR__.'/config/services.yaml');
         if (self::ENVIRONMENT_MONOLOG === $this->getEnvironment()) {
             $loader->load(__DIR__.'/config/monolog.yaml');
+        }
+        if (self::ENVIRONMENT_CUSTOM_EMAIL_BUILDER === $this->getEnvironment()) {
+            $loader->load(__DIR__.'/config/custom_email_builder.yaml');
         }
     }
 
