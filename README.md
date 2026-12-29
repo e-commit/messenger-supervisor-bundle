@@ -88,9 +88,10 @@ ecommit_messenger_supervisor:
         async: program_async #async = Messenger transport name | program_async = Supervisor program (group) name
         #Or you can set options :
         #async:
+        #   program: program_async #Supervisor program (group) name - Required
         #   failure:
-        #       stop_program: true #Stop program after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
-        #       send_mail: true #Send mail after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
+        #       stop_program: always #Stop program after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
+        #       send_mail: always #Send mail after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
         #       include_message_in_mail: true #Include the message in the email (see "Sensitive data") - Not required - Default value : true
         #       include_message_in_log: false #Include the message in the context of the error log (see "Sensitive data") - Not required - Default value : false
 
@@ -103,10 +104,22 @@ ecommit_messenger_supervisor:
         to: to@domain.com #Recipient - Required if at least one transport can send an email (send_mail option other than "never")
         #You can use multiple recipients:
         #to: ['to1@domain.com', 'to2@domain.com']
-        #subject: "[Supervisor][<server>][<program>] Error" #Suject - Not required - Default value : "[Supervisor][<program>] Error"
+        #subject: "[Supervisor][<server>][<program>] Error" #Subject - Not required - Default value : "[Supervisor][<server>][<program>] Error"
         #<program> is replaced by Supervisor program (group) name
         #<server> is replaced by server name
+
+    #Priority of the listener of the worker failure event (WorkerMessageFailedEvent) - Not required - Default value : 10
+    #Must be lower than 100, the priority of the Symfony listener that decides whether the message will be retried:
+    #otherwise, the bundle always considers that the message will not be retried (wrong log, and the "will-not-retry"
+    #values of the stop_program and send_mail options behave like "always")
+    #failure_event_priority: 10
 ```
+
+> **_NOTE:_** The `supervisor.timeout` option (maximum time without response from the Supervisor API) also applies when
+> the bundle stops the program after a failure: if Supervisor does not respond, the worker is blocked, and the log and
+> the email are delayed, until this timeout. The `ecommit:supervisor` command does not wait for the end of the start
+> and stop operations (it polls the status of the programs), so a value such as 30 is enough, unless your application
+> calls `Supervisor::startProgram()` or `Supervisor::stopProgram()` with `$wait = true` (default value).
 
 
 ## Logs ##
