@@ -16,6 +16,7 @@ namespace Ecommit\MessengerSupervisorBundle\Tests\Functional\App;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Ecommit\MessengerSupervisorBundle\EcommitMessengerSupervisorBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\MonologBundle\MonologBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\HttpKernel\Bundle\BundleInterface;
@@ -23,12 +24,20 @@ use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
 class Kernel extends BaseKernel
 {
+    /**
+     * Environment with MonologBundle (the other environments use the FrameworkBundle logger).
+     */
+    public const ENVIRONMENT_MONOLOG = 'test_monolog';
+
     public function registerContainerConfiguration(LoaderInterface $loader): void
     {
         $loader->load(__DIR__.'/config/framework.yaml');
         $loader->load(__DIR__.'/config/doctrine.yaml');
         $loader->load(__DIR__.'/config/messenger.yaml');
         $loader->load(__DIR__.'/config/services.yaml');
+        if (self::ENVIRONMENT_MONOLOG === $this->getEnvironment()) {
+            $loader->load(__DIR__.'/config/monolog.yaml');
+        }
     }
 
     /**
@@ -36,12 +45,17 @@ class Kernel extends BaseKernel
      */
     public function registerBundles(): array
     {
-        return [
+        $bundles = [
             new FrameworkBundle(),
             new DoctrineBundle(),
             new TwigBundle(),
             new EcommitMessengerSupervisorBundle(),
         ];
+        if (self::ENVIRONMENT_MONOLOG === $this->getEnvironment()) {
+            $bundles[] = new MonologBundle();
+        }
+
+        return $bundles;
     }
 
     public function getProjectDir(): string

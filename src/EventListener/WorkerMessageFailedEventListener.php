@@ -21,6 +21,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 
 /**
  * @phpstan-import-type Transport from Configuration
@@ -48,7 +49,32 @@ class WorkerMessageFailedEventListener
         }
 
         $stop = $this->stopProcess($event, $transportInfos);
+        $this->logFailure($event, $transportInfos, $stop);
         $this->sendMail($event, $transportInfos, $stop);
+    }
+
+    /**
+     * @param Transport $transportInfos
+     */
+    protected function mustStopProgram(WorkerMessageFailedEvent $event, array $transportInfos): bool
+    {
+        return $this->isFailureActionEnabled($transportInfos['failure']['stop_program'], $event);
+    }
+
+    /**
+     * @param Transport $transportInfos
+     */
+    protected function mustSendMail(WorkerMessageFailedEvent $event, array $transportInfos): bool
+    {
+        return null !== $this->mailerParameters['from'] && $this->isFailureActionEnabled($transportInfos['failure']['send_mail'], $event);
+    }
+
+    /**
+     * @param WorkerMessageFailedEventListener::FAILURE_ACTION_* $action
+     */
+    private function isFailureActionEnabled(string $action, WorkerMessageFailedEvent $event): bool
+    {
+        return !(self::FAILURE_ACTION_NEVER === $action || (self::FAILURE_ACTION_WILL_NOT_RETRY === $action && $event->willRetry()));
     }
 
     /**
@@ -56,8 +82,7 @@ class WorkerMessageFailedEventListener
      */
     protected function stopProcess(WorkerMessageFailedEvent $event, array $transportInfos): bool
     {
-        if (self::FAILURE_ACTION_NEVER === $transportInfos['failure']['stop_program']
-            || (self::FAILURE_ACTION_WILL_NOT_RETRY === $transportInfos['failure']['stop_program']) && $event->willRetry()) {
+        if (!$this->mustStopProgram($event, $transportInfos)) {
             return false;
         }
 
@@ -78,15 +103,52 @@ class WorkerMessageFailedEventListener
     }
 
     /**
+     * Logs the failure as an error when the bundle acts on it (program stopped or email sent).
+     *
+     * Symfony Messenger logs a failure that will be retried as a warning only, which
+     * is not enough when the program is stopped (the message will not be retried until
+     * the program is restarted) or when an email is sent.
+     *
+     * @param Transport $transportInfos
+     */
+    protected function logFailure(WorkerMessageFailedEvent $event, array $transportInfos, bool $stop): void
+    {
+        if (null === $this->logger || (!$this->mustStopProgram($event, $transportInfos) && !$this->mustSendMail($event, $transportInfos))) {
+            return;
+        }
+
+        $throwable = $event->getThrowable();
+        $messageClass = $event->getEnvelope()->getMessage()::class;
+        $this->logger->error(
+            \sprintf(
+                'Error thrown while handling message %s on transport %s (program %s: %s, message: %s). Error: "%s"',
+                $messageClass,
+                $event->getReceiverName(),
+                $transportInfos['program'],
+                $stop ? 'stopped' : 'not stopped',
+                $event->willRetry() ? 'will be retried' : 'will not be retried',
+                $throwable->getMessage()
+            ),
+            [
+                'class' => $messageClass,
+                'message_id' => $event->getEnvelope()->last(TransportMessageIdStamp::class)?->getId(),
+                'transport' => $event->getReceiverName(),
+                'program' => $transportInfos['program'],
+                'program_stopped' => $stop,
+                'will_retry' => $event->willRetry(),
+                'error' => $throwable->getMessage(),
+                'exception' => $throwable,
+            ]
+        );
+    }
+
+    /**
      * @param Transport $transportInfos
      */
     protected function sendMail(WorkerMessageFailedEvent $event, array $transportInfos, bool $stop): bool
     {
-        if (null === $this->mailerParameters['from']) {
-            return false;
-        }
-        if (self::FAILURE_ACTION_NEVER === $transportInfos['failure']['send_mail']
-            || (self::FAILURE_ACTION_WILL_NOT_RETRY === $transportInfos['failure']['send_mail']) && $event->willRetry()) {
+        $from = $this->mailerParameters['from'];
+        if (null === $from || !$this->mustSendMail($event, $transportInfos)) {
             return false;
         }
 
@@ -96,7 +158,7 @@ class WorkerMessageFailedEventListener
             }
             $body = $this->errorEmailBuilder->getBody($event, $transportInfos, $this->mailerParameters, $stop);
             $email = (new TemplatedEmail())
-                ->from($this->mailerParameters['from'])
+                ->from($from)
                 ->to(...$this->mailerParameters['to'])
                 ->subject($this->errorEmailBuilder->getSubject($event, $transportInfos, $this->mailerParameters, $stop))
                 ->html($body)

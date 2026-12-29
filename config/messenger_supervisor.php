@@ -18,7 +18,6 @@ use Ecommit\MessengerSupervisorBundle\EventListener\WorkerMessageFailedEventList
 use Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilder;
 use Ecommit\MessengerSupervisorBundle\Supervisor\Supervisor;
 use Ecommit\MessengerSupervisorBundle\Supervisor\SupervisorApiFactory;
-use Psr\Log\LoggerInterface;
 
 return static function (ContainerConfigurator $container): void {
     $container->parameters()
@@ -45,11 +44,12 @@ return static function (ContainerConfigurator $container): void {
         ->args([
             service('ecommit_messenger_supervisor.supervisor'),
             null,
-            service(LoggerInterface::class)->nullOnInvalid(),
+            service('logger')->nullOnInvalid(),
             service('mailer'),
             param('ecommit_messenger_supervisor.mailer'),
         ])
         ->tag('kernel.event_listener', ['event' => 'Symfony\Component\Messenger\Event\WorkerMessageFailedEvent', 'method' => 'onFailure', 'priority' => '%ecommit_messenger_supervisor.failure_event_priority%'])
+        ->tag('monolog.logger', ['channel' => 'ecommit_messenger_supervisor'])
 
         ->set('ecommit_messenger_supervisor.error_email_builder', ErrorEmailBuilder::class)
         ->args([

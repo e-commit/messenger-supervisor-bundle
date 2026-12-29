@@ -1,0 +1,6 @@
+monolog:
+    handlers:
+        # The channel is used without being declared in "monolog.channels"
+        ecommit_messenger_supervisor:
+            type: test
+            channels: ['ecommit_messenger_supervisor']

@@ -15,6 +15,8 @@ Available features :
 * After worker failure :
     * Stop Supervisor program (can be disabled)
     * Send email (can be disabled)
+    * Log an error with the exception, when the program is stopped or an email is sent (Symfony Messenger
+      only logs a warning when the message will be retried)
 
 
 ## Installation ##
@@ -103,6 +105,35 @@ ecommit_messenger_supervisor:
         #<program> is replaced by Supervisor program (group) name
         #<server> is replaced by server name
 ```
+
+
+## Logs ##
+
+The bundle logs in the `ecommit_messenger_supervisor` channel (with MonologBundle). The channel is created by the bundle:
+you can use it in the `channels` option of your handlers without declaring it in `monolog.channels`.
+
+After a worker failure, when the bundle stops the program or sends an email, it logs an `error` with the exception
+(context: `class`, `message_id`, `transport`, `program`, `program_stopped`, `will_retry`, `error`, `exception`).
+Symfony Messenger only logs a `warning` when the message will be retried: with a `fingers_crossed` handler using
+`action_level: error`, the failure would not be written in the logs otherwise.
+
+> **_NOTE:_** If your application also sends its Monolog errors by email in the environment of the workers, each
+> failure sends two emails (the bundle email and the Monolog email). Choose one of them: use the `send_mail: never`
+> option or do not send the Monolog errors by email in the environment of the workers.
+
+Example: write the logs of the bundle in a dedicated file
+
+```yaml
+monolog:
+    handlers:
+        messenger_supervisor:
+            type: rotating_file
+            path: '%kernel.logs_dir%/messenger_supervisor.log'
+            level: info
+            channels: ['ecommit_messenger_supervisor']
+```
+
+> **_NOTE:_** Before version 1.8.0, the bundle logged in the `app` channel and did not log the failure as an `error`.
 
 
 ## Usage ##
