@@ -18,6 +18,7 @@ use Ecommit\MessengerSupervisorBundle\EventListener\WorkerMessageFailedEventList
 use Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilder;
 use Ecommit\MessengerSupervisorBundle\Supervisor\Supervisor;
 use Ecommit\MessengerSupervisorBundle\Supervisor\SupervisorApiFactory;
+use Symfony\Component\Mailer\Mailer;
 
 return static function (ContainerConfigurator $container): void {
     $container->parameters()
@@ -45,11 +46,18 @@ return static function (ContainerConfigurator $container): void {
             service('ecommit_messenger_supervisor.supervisor'),
             null,
             service('logger')->nullOnInvalid(),
-            service('mailer'),
+            service('ecommit_messenger_supervisor.mailer'),
             param('ecommit_messenger_supervisor.mailer'),
         ])
         ->tag('kernel.event_listener', ['event' => 'Symfony\Component\Messenger\Event\WorkerMessageFailedEvent', 'method' => 'onFailure', 'priority' => '%ecommit_messenger_supervisor.failure_event_priority%'])
         ->tag('monolog.logger', ['channel' => 'ecommit_messenger_supervisor'])
+
+        // Mailer of the failure email: it uses the transports of the application, but not Messenger. Otherwise, if the
+        // emails are routed to an asynchronous transport, the failure email could stay in the queue of a stopped program
+        ->set('ecommit_messenger_supervisor.mailer', Mailer::class)
+        ->args([
+            service('mailer.transports'),
+        ])
 
         ->set('ecommit_messenger_supervisor.error_email_builder', ErrorEmailBuilder::class)
         ->args([

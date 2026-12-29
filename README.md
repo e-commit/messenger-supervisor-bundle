@@ -122,6 +122,31 @@ ecommit_messenger_supervisor:
 > calls `Supervisor::startProgram()` or `Supervisor::stopProgram()` with `$wait = true` (default value).
 
 
+## Email ##
+
+The failure email is sent directly with the transports of the Symfony Mailer, without Messenger, even if your
+application routes the emails (`Symfony\Component\Mailer\Messenger\SendEmailMessage`) to an asynchronous transport:
+otherwise, the email could stay in the queue, for example when the worker of this queue belongs to the stopped program.
+The listeners of the Mailer events (`MessageEvent`, `SentMessageEvent`, `FailedMessageEvent`), such as the `envelope`
+and `headers` options of the Mailer or the DKIM and S/MIME signers, are still applied. If the sending fails, the email
+is not retried: the failure is logged as an `error` (see "Logs").
+
+To send the failure email with the `mailer` service of your application (through Messenger if the emails are routed to
+an asynchronous transport, as before version 1.8.0):
+
+```yaml
+services:
+    ecommit_messenger_supervisor.mailer: '@mailer'
+```
+
+> **_WARNING:_** Only if you change the default behavior and send the failure email with the `mailer` service
+> (`'@mailer'` above). By default, the failure email is sent without Messenger and cannot create a loop. With
+> `'@mailer'`, if the transport of the emails is managed by the bundle with a `stop_program` option other than
+> `always`, an SMTP failure can create an endless loop: the failure email of a failed email is queued, fails in
+> turn and creates a new failure email (one per attempt with `send_mail: always`: the queue keeps growing). Keep the
+> default value (`stop_program: always`) for this transport: the program is stopped after the first failure.
+
+
 ## Logs ##
 
 The bundle logs in the `ecommit_messenger_supervisor` channel (with MonologBundle). The channel is created by the bundle:
@@ -137,6 +162,15 @@ Symfony Messenger only logs a `warning` when the message will be retried: with a
 > failure sends two emails (the bundle email and the Monolog email). Choose one of them: use the `send_mail: never`
 > option (if all the transports use it, the `mailer` configuration is not required) or do not send the Monolog errors
 > by email in the environment of the workers.
+
+> **_WARNING:_** If your application sends its Monolog errors by email through Messenger in the environment of the
+> workers (the `symfony_mailer` handler uses the `mailer` service: the emails go through Messenger when
+> `SendEmailMessage` is routed to an asynchronous transport), an SMTP failure can create an endless loop: each failed
+> email is logged, the log sends a new email, which fails in turn. Symfony Messenger already logs a `critical` when it
+> gives up an email. If the transport of the emails is managed by the bundle with a `stop_program` option other than
+> `always`, the bundle also logs an `error` at each attempt where it sends an email: the queue keeps growing. Keep the
+> default value (`stop_program: always`) for the transport of the emails, or send the emails without Messenger in the
+> environment of the workers (`framework.mailer.message_bus: false`).
 
 Example: write the logs of the bundle in a dedicated file
 
