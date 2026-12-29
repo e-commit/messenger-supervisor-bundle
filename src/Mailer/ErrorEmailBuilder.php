@@ -16,6 +16,7 @@ namespace Ecommit\MessengerSupervisorBundle\Mailer;
 use Ecommit\MessengerSupervisorBundle\DependencyInjection\Configuration;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 use Twig\Environment;
 
 /**
@@ -58,11 +59,22 @@ class ErrorEmailBuilder implements ErrorEmailBuilderInterface
             'program' => $transportInfos['program'],
             'transport_infos' => $transportInfos,
             'stop_program' => $stop,
+            'message_id' => $this->getMessageId($event),
             'include_message' => $transportInfos['failure']['include_message_in_mail'],
             'throwable_messages' => $this->createThrowableTrace($event->getThrowable()),
             'server' => php_uname('n'),
             'additional_data' => [],
         ];
+    }
+
+    /**
+     * Returns the id of the message in the transport (if the transport provides it).
+     */
+    protected function getMessageId(WorkerMessageFailedEvent $event): ?string
+    {
+        $messageId = $event->getEnvelope()->last(TransportMessageIdStamp::class)?->getId();
+
+        return \is_scalar($messageId) || $messageId instanceof \Stringable ? (string) $messageId : null;
     }
 
     /**

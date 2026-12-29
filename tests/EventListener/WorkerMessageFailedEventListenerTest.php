@@ -72,6 +72,7 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
 
                     $this->assertStringContainsString('Error during execution of "program1" Supervisor program.', $body);
                     $this->assertStringContainsString('<li><b>Transport: </b>transport1</li>', $body);
+                    $this->assertStringContainsString('<li><b>Message ID: </b>42</li>', $body);
                     if ($expectedStopProgram) {
                         $this->assertStringContainsString('<li><b>Stop program: </b>Yes</li>', $body);
                     } else {
@@ -330,6 +331,45 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
             [LogLevel::ERROR, $this->getFailureLogMessage(true, true)],
         ], $logger->getLevelsAndMessages());
         $this->assertFailureLogContext($logger->records[1]['context'], $event, true, true, null);
+    }
+
+    #[DataProvider('getTestMessageIdInMailProvider')]
+    public function testMessageIdInMail(mixed $messageId, ?string $expectedMessageId): void
+    {
+        self::bootKernel();
+
+        $event = $this->createEvent(new MessageSuccess(), true, $messageId);
+        $supervisor = $this->createSupervisor(['stop_program' => 'never', 'send_mail' => 'always'], false);
+
+        $mailer = $this->getMockBuilder(MailerInterface::class)->getMock();
+        $mailer->expects($this->once())
+            ->method('send')
+            ->with($this->callback(function (TemplatedEmail $email) use ($expectedMessageId) {
+                $body = (string) $email->getHtmlBody();
+                if (null === $expectedMessageId) {
+                    $this->assertStringNotContainsString('Message ID', $body);
+                } else {
+                    $this->assertStringContainsString('<li><b>Message ID: </b>'.$expectedMessageId.'</li>', $body);
+                }
+
+                return true;
+            }), $this->anything());
+
+        $listener = $this->createListener($supervisor, new TestLogger(), $mailer);
+        $listener->onFailure($event);
+    }
+
+    /**
+     * @return array<array{0: mixed, 1: ?string}>
+     */
+    public static function getTestMessageIdInMailProvider(): array
+    {
+        return [
+            ['42', '42'],
+            [42, '42'],
+            [null, null],
+            [['not', 'scalar'], null],
+        ];
     }
 
     public function testOnFailureWithoutLogger(): void

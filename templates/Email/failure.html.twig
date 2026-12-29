@@ -6,6 +6,9 @@ Error during execution of "{{ program }}" Supervisor program.
     <li><b>Server: </b>{{ server }}</li>
     <li><b>Program: </b>{{ program }}</li>
     <li><b>Transport: </b>{{ event.receiverName }}</li>
+    {% if message_id is not null %}
+        <li><b>Message ID: </b>{{ message_id }}</li>
+    {% endif %}
     <li><b>Stop program: </b>{{ (stop_program) ? 'Yes' : 'No' }}</li>
     {% for dataName, dataValue in additional_data %}
         <li><b>{{ dataName }}: </b>{{ dataValue }}</li>
