@@ -59,7 +59,7 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
         if ($expectedMail) {
             $mailer->expects($this->once())
                 ->method('send')
-                ->with($this->callback(function (TemplatedEmail $email) use ($expectedStopProgram, $message) {
+                ->with($this->callback(function (TemplatedEmail $email) use ($expectedStopProgram, $willRetry, $message) {
                     $this->assertCount(1, $email->getFrom());
                     $this->assertSame('from@domain.com', $email->getFrom()[0]->getAddress());
 
@@ -78,6 +78,7 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
                     } else {
                         $this->assertStringContainsString('<li><b>Stop program: </b>No</li>', $body);
                     }
+                    $this->assertStringContainsString('<li><b>Will be retried: </b>'.$this->getWillBeRetriedLabel($expectedStopProgram, $willRetry).'</li>', $body);
                     $this->assertStringContainsString('<h1>Message</h1>', $body);
                     $this->assertStringContainsString((string) json_encode($message), html_entity_decode($body));
                     $this->assertMatchesRegularExpression('/Exception: My error at .+WorkerMessageFailedEventListenerTest\.php line \d+/', html_entity_decode($body));
@@ -271,6 +272,7 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
             ->method('send')
             ->with($this->callback(function (TemplatedEmail $email) {
                 $this->assertStringContainsString('<li><b>Stop program: </b>No</li>', (string) $email->getHtmlBody());
+                $this->assertStringContainsString('<li><b>Will be retried: </b>Yes</li>', (string) $email->getHtmlBody());
 
                 return true;
             }), $this->anything());
@@ -468,6 +470,15 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
         $errorEmailBuilder = self::getContainer()->get('ecommit_messenger_supervisor.error_email_builder');
 
         return new WorkerMessageFailedEventListener($supervisor, $errorEmailBuilder, $logger, $mailer, $mailerParameters);
+    }
+
+    protected function getWillBeRetriedLabel(bool $stop, bool $willRetry): string
+    {
+        if (!$willRetry) {
+            return 'No';
+        }
+
+        return $stop ? 'Yes (when the program is restarted)' : 'Yes';
     }
 
     protected function getFailureLogMessage(bool $stop, bool $willRetry): string

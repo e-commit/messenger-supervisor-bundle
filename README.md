@@ -168,7 +168,8 @@ sensitive data too.
 To control what is shown:
 * Implement `JsonSerializable` in your message to choose the data shown (in the email and in the log)
 * Override the email template in `templates/bundles/EcommitMessengerSupervisorBundle/Email/failure.html.twig`
-  (the `include_message` variable contains the value of the `include_message_in_mail` option)
+  (the `include_message` variable contains the value of the `include_message_in_mail` option; the `message_id` and
+  `will_retry` variables contain the id of the message in the transport and whether the message will be retried)
 * Or use your own email builder: create a service implementing
   `Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilderInterface` (or extending
   `Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilder`) and set its id in the

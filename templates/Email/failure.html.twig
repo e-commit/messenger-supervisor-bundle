@@ -10,6 +10,7 @@ Error during execution of "{{ program }}" Supervisor program.
         <li><b>Message ID: </b>{{ message_id }}</li>
     {% endif %}
     <li><b>Stop program: </b>{{ (stop_program) ? 'Yes' : 'No' }}</li>
+    <li><b>Will be retried: </b>{% if will_retry %}Yes{% if stop_program %} (when the program is restarted){% endif %}{% else %}No{% endif %}</li>
     {% for dataName, dataValue in additional_data %}
         <li><b>{{ dataName }}: </b>{{ dataValue }}</li>
     {% endfor %}

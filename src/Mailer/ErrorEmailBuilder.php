@@ -59,6 +59,7 @@ class ErrorEmailBuilder implements ErrorEmailBuilderInterface
             'program' => $transportInfos['program'],
             'transport_infos' => $transportInfos,
             'stop_program' => $stop,
+            'will_retry' => $event->willRetry(),
             'message_id' => $this->getMessageId($event),
             'include_message' => $transportInfos['failure']['include_message_in_mail'],
             'throwable_messages' => $this->createThrowableTrace($event->getThrowable()),
