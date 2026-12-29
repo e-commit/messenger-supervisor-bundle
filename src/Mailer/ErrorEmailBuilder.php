@@ -25,6 +25,11 @@ use Twig\Environment;
  */
 class ErrorEmailBuilder implements ErrorEmailBuilderInterface
 {
+    /**
+     * Maximum number of previous exceptions shown for each exception.
+     */
+    public const MAX_PREVIOUS_EXCEPTIONS = 10;
+
     public function __construct(protected Environment $twig)
     {
     }
@@ -79,6 +84,9 @@ class ErrorEmailBuilder implements ErrorEmailBuilderInterface
     }
 
     /**
+     * Returns the entries of the "Error" block of the email: one entry per throwable (the throwables wrapped by a
+     * HandlerFailedException are shown instead of the HandlerFailedException).
+     *
      * @return string[]
      */
     protected function createThrowableTrace(\Throwable $throwable): array
@@ -89,7 +97,35 @@ class ErrorEmailBuilder implements ErrorEmailBuilderInterface
                 $trace = array_merge($trace, $this->createThrowableTrace($subThrowable));
             }
         } else {
-            $trace[] = \sprintf("%s\n%s", $this->getThrowableMessage($throwable), $throwable->getTraceAsString());
+            $trace[] = $this->formatThrowable($throwable);
+        }
+
+        return $trace;
+    }
+
+    /**
+     * Formats one entry of the "Error" block of the email: the message and the trace of the throwable, followed by its
+     * previous throwables (HandlerFailedException excepted, at most MAX_PREVIOUS_EXCEPTIONS).
+     */
+    protected function formatThrowable(\Throwable $throwable): string
+    {
+        $trace = \sprintf("%s\n%s", $this->getThrowableMessage($throwable), $throwable->getTraceAsString());
+
+        $previous = $throwable->getPrevious();
+        $count = 0;
+        while (null !== $previous) {
+            if (++$count > self::MAX_PREVIOUS_EXCEPTIONS) {
+                $trace .= \sprintf("\n\nPrevious exception: more than %d previous exceptions, the next ones are not shown", self::MAX_PREVIOUS_EXCEPTIONS);
+
+                break;
+            }
+
+            // Like at the first level, the wrapper of the handler exceptions is not shown: its message repeats the message
+            // of its first wrapped exception, which is its previous exception
+            if (!$previous instanceof HandlerFailedException) {
+                $trace .= \sprintf("\n\nPrevious exception: %s\n%s", $this->getThrowableMessage($previous), $previous->getTraceAsString());
+            }
+            $previous = $previous->getPrevious();
         }
 
         return $trace;
