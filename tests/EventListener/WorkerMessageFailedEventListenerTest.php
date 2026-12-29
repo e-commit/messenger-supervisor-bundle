@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Ecommit\MessengerSupervisorBundle\Tests\EventListener;
 
+use Ecommit\MessengerSupervisorBundle\DependencyInjection\Configuration;
 use Ecommit\MessengerSupervisorBundle\EventListener\WorkerMessageFailedEventListener;
 use Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilderInterface;
 use Ecommit\MessengerSupervisorBundle\Supervisor\Supervisor;
@@ -30,9 +31,13 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Stamp\TransportMessageIdStamp;
 
 /**
+ * @phpstan-import-type Transport from Configuration
+ *
  * @phpstan-type Failure array{
  *    stop_program: WorkerMessageFailedEventListener::FAILURE_ACTION_*,
- *    send_mail: WorkerMessageFailedEventListener::FAILURE_ACTION_*
+ *    send_mail: WorkerMessageFailedEventListener::FAILURE_ACTION_*,
+ *    include_message_in_mail?: bool,
+ *    include_message_in_log?: bool,
  * }
  */
 class WorkerMessageFailedEventListenerTest extends AbstractTestCase
@@ -72,6 +77,7 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
                     } else {
                         $this->assertStringContainsString('<li><b>Stop program: </b>No</li>', $body);
                     }
+                    $this->assertStringContainsString('<h1>Message</h1>', $body);
                     $this->assertStringContainsString((string) json_encode($message), html_entity_decode($body));
                     $this->assertMatchesRegularExpression('/Exception: My error at .+WorkerMessageFailedEventListenerTest\.php line \d+/', html_entity_decode($body));
 
@@ -180,6 +186,67 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
             [['stop_program' => 'will-not-retry', 'send_mail' => 'always'], false, true],
             [['stop_program' => 'never', 'send_mail' => 'always'], false, false],
         ];
+    }
+
+    public function testOnFailureWithMessageInLog(): void
+    {
+        self::bootKernel();
+
+        $message = new MessageSuccess();
+        $event = $this->createEvent($message, true);
+        $supervisor = $this->createSupervisor(['stop_program' => 'always', 'send_mail' => 'never', 'include_message_in_log' => true], true);
+        $logger = new TestLogger();
+
+        $mailer = $this->getMockBuilder(MailerInterface::class)->getMock();
+        $mailer->expects($this->never())
+            ->method('send');
+
+        $listener = $this->createListener($supervisor, $logger, $mailer);
+        $listener->onFailure($event);
+
+        $this->assertSame([
+            [LogLevel::INFO, 'Stopping program1 program'],
+            [LogLevel::ERROR, $this->getFailureLogMessage(true, true)],
+        ], $logger->getLevelsAndMessages());
+        $this->assertSame([
+            'class' => MessageSuccess::class,
+            'message_id' => '42',
+            'message' => $message,
+            'transport' => 'transport1',
+            'program' => 'program1',
+            'program_stopped' => true,
+            'will_retry' => true,
+            'error' => 'My error',
+            'exception' => $event->getThrowable(),
+        ], $logger->records[1]['context']);
+    }
+
+    public function testOnFailureWithoutMessageInMail(): void
+    {
+        self::bootKernel();
+
+        $message = new MessageSuccess();
+        $event = $this->createEvent($message, true);
+        $supervisor = $this->createSupervisor(['stop_program' => 'never', 'send_mail' => 'always', 'include_message_in_mail' => false], false);
+        $logger = new TestLogger();
+
+        $mailer = $this->getMockBuilder(MailerInterface::class)->getMock();
+        $mailer->expects($this->once())
+            ->method('send')
+            ->with($this->callback(function (TemplatedEmail $email) use ($message) {
+                $body = html_entity_decode((string) $email->getHtmlBody());
+
+                $this->assertStringContainsString('Error during execution of "program1" Supervisor program.', $body);
+                $this->assertStringNotContainsString('<h1>Message</h1>', $body);
+                $this->assertStringNotContainsString((string) json_encode($message), $body);
+                $this->assertStringNotContainsString($message->name, $body);
+                $this->assertMatchesRegularExpression('/Exception: My error at .+WorkerMessageFailedEventListenerTest\.php line \d+/', $body);
+
+                return true;
+            }), $this->anything());
+
+        $listener = $this->createListener($supervisor, $logger, $mailer);
+        $listener->onFailure($event);
     }
 
     public function testOnFailureWhenStoppingProgramFails(): void
@@ -337,14 +404,17 @@ class WorkerMessageFailedEventListenerTest extends AbstractTestCase
     /**
      * @param Failure $failure
      *
-     * @return array{transport1: array{program: string, failure: Failure}}
+     * @return array{transport1: Transport}
      */
     protected function getTransportsConfig(array $failure): array
     {
         return [
             'transport1' => [
                 'program' => 'program1',
-                'failure' => $failure,
+                'failure' => $failure + [
+                    'include_message_in_mail' => true,
+                    'include_message_in_log' => false,
+                ],
             ],
         ];
     }

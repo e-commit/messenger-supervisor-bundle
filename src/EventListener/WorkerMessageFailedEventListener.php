@@ -109,6 +109,9 @@ class WorkerMessageFailedEventListener
      * is not enough when the program is stopped (the message will not be retried until
      * the program is restarted) or when an email is sent.
      *
+     * The message itself is logged only with the include_message_in_log option (it may
+     * contain sensitive data).
+     *
      * @param Transport $transportInfos
      */
     protected function logFailure(WorkerMessageFailedEvent $event, array $transportInfos, bool $stop): void
@@ -118,7 +121,25 @@ class WorkerMessageFailedEventListener
         }
 
         $throwable = $event->getThrowable();
-        $messageClass = $event->getEnvelope()->getMessage()::class;
+        $message = $event->getEnvelope()->getMessage();
+        $messageClass = $message::class;
+
+        $context = [
+            'class' => $messageClass,
+            'message_id' => $event->getEnvelope()->last(TransportMessageIdStamp::class)?->getId(),
+        ];
+        if ($transportInfos['failure']['include_message_in_log']) {
+            $context['message'] = $message;
+        }
+        $context += [
+            'transport' => $event->getReceiverName(),
+            'program' => $transportInfos['program'],
+            'program_stopped' => $stop,
+            'will_retry' => $event->willRetry(),
+            'error' => $throwable->getMessage(),
+            'exception' => $throwable,
+        ];
+
         $this->logger->error(
             \sprintf(
                 'Error thrown while handling message %s on transport %s (program %s: %s, message: %s). Error: "%s"',
@@ -129,16 +150,7 @@ class WorkerMessageFailedEventListener
                 $event->willRetry() ? 'will be retried' : 'will not be retried',
                 $throwable->getMessage()
             ),
-            [
-                'class' => $messageClass,
-                'message_id' => $event->getEnvelope()->last(TransportMessageIdStamp::class)?->getId(),
-                'transport' => $event->getReceiverName(),
-                'program' => $transportInfos['program'],
-                'program_stopped' => $stop,
-                'will_retry' => $event->willRetry(),
-                'error' => $throwable->getMessage(),
-                'exception' => $throwable,
-            ]
+            $context
         );
     }
 

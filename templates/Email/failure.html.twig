@@ -12,10 +12,12 @@ Error during execution of "{{ program }}" Supervisor program.
     {% endfor %}
 </ul>
 
-<br />
-<h1>Message</h1>
-{{ event.envelope.message|json_encode }}
-<br />
+{% if include_message %}
+    <br />
+    <h1>Message</h1>
+    {{ event.envelope.message|json_encode }}
+    <br />
+{% endif %}
 
 <h1>Error</h1>
 <ul>

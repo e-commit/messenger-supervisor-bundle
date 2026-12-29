@@ -41,6 +41,8 @@ abstract class AbstractTestCase extends KernelTestCase
                 'failure' => [
                     'stop_program' => 'always',
                     'send_mail' => 'always',
+                    'include_message_in_mail' => true,
+                    'include_message_in_log' => false,
                 ],
             ],
             'transport2' => [
@@ -48,6 +50,8 @@ abstract class AbstractTestCase extends KernelTestCase
                 'failure' => [
                     'stop_program' => 'always',
                     'send_mail' => 'always',
+                    'include_message_in_mail' => true,
+                    'include_message_in_log' => false,
                 ],
             ],
             'transport3' => [
@@ -55,6 +59,8 @@ abstract class AbstractTestCase extends KernelTestCase
                 'failure' => [
                     'stop_program' => 'always',
                     'send_mail' => 'always',
+                    'include_message_in_mail' => true,
+                    'include_message_in_log' => false,
                 ],
             ],
             'transport4' => [
@@ -62,6 +68,8 @@ abstract class AbstractTestCase extends KernelTestCase
                 'failure' => [
                     'stop_program' => 'always',
                     'send_mail' => 'always',
+                    'include_message_in_mail' => true,
+                    'include_message_in_log' => false,
                 ],
             ],
         ];

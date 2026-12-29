@@ -91,6 +91,8 @@ ecommit_messenger_supervisor:
         #   failure:
         #       stop_program: true #Stop program after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
         #       send_mail: true #Send mail after failure - Not required - Available values: "always", "will-not-retry" (only if the message cannot be retried), "never" - Default value : "always"
+        #       include_message_in_mail: true #Include the message in the email (see "Sensitive data") - Not required - Default value : true
+        #       include_message_in_log: false #Include the message in the context of the error log (see "Sensitive data") - Not required - Default value : false
 
         #You can define others programs :
         #async2: program_async2
@@ -113,7 +115,8 @@ The bundle logs in the `ecommit_messenger_supervisor` channel (with MonologBundl
 you can use it in the `channels` option of your handlers without declaring it in `monolog.channels`.
 
 After a worker failure, when the bundle stops the program or sends an email, it logs an `error` with the exception
-(context: `class`, `message_id`, `transport`, `program`, `program_stopped`, `will_retry`, `error`, `exception`).
+(context: `class`, `message_id`, `transport`, `program`, `program_stopped`, `will_retry`, `error`, `exception`, and
+`message` with the `include_message_in_log: true` option).
 Symfony Messenger only logs a `warning` when the message will be retried: with a `fingers_crossed` handler using
 `action_level: error`, the failure would not be written in the logs otherwise.
 
@@ -134,6 +137,36 @@ monolog:
 ```
 
 > **_NOTE:_** Before version 1.8.0, the bundle logged in the `app` channel and did not log the failure as an `error`.
+
+
+## Sensitive data ##
+
+In the email, the message is serialized with `json_encode`: only its public properties are shown (or the result of
+`jsonSerialize()` if the message implements `JsonSerializable`). In the log, the message is normalized by your
+formatter (Monolog does the same, except that it uses `__toString()` if the message has this method).
+
+By default, the message is included in the email (`include_message_in_mail: true`) but not in the log
+(`include_message_in_log: false`), like in the Symfony Messenger logs. You can change these options for each transport.
+
+The error messages and the stack traces (in the email, and in the log if your formatter includes them) may contain
+sensitive data too.
+
+To control what is shown:
+* Implement `JsonSerializable` in your message to choose the data shown (in the email and in the log)
+* Override the email template in `templates/bundles/EcommitMessengerSupervisorBundle/Email/failure.html.twig`
+  (the `include_message` variable contains the value of the `include_message_in_mail` option)
+* Or use your own email builder: create a service implementing
+  `Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilderInterface` (or extending
+  `Ecommit\MessengerSupervisorBundle\Mailer\ErrorEmailBuilder`) and set its id in the
+  `ecommit_messenger_supervisor.error_email_builder_service` parameter:
+
+```yaml
+parameters:
+    ecommit_messenger_supervisor.error_email_builder_service: App\Mailer\MyErrorEmailBuilder
+```
+
+> **_NOTE:_** The `include_message_in_mail` option is used by the default template and by the default email builder.
+> If you override the template or use your own email builder, you must take the option into account.
 
 
 ## Usage ##

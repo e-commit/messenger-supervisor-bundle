@@ -32,6 +32,8 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  *      failure: array{
  *          stop_program: WorkerMessageFailedEventListener::FAILURE_ACTION_*,
  *          send_mail: WorkerMessageFailedEventListener::FAILURE_ACTION_*,
+ *          include_message_in_mail: bool,
+ *          include_message_in_log: bool,
  *      },
  *  }
  * @phpstan-type SupervisorConfig array{
@@ -83,6 +85,8 @@ class Configuration implements ConfigurationInterface
                                             ->thenInvalid('Invalid send_mail %s')
                                         ->end()
                                     ->end()
+                                    ->booleanNode('include_message_in_mail')->defaultTrue()->end()
+                                    ->booleanNode('include_message_in_log')->defaultFalse()->end()
                                 ->end()
                             ->end()
                         ->end()

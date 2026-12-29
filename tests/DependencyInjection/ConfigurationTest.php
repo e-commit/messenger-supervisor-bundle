@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Ecommit\MessengerSupervisorBundle\Tests\DependencyInjection;
 
 use Ecommit\MessengerSupervisorBundle\DependencyInjection\Configuration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
@@ -75,6 +76,8 @@ class ConfigurationTest extends TestCase
                     'failure' => [
                         'stop_program' => 'always',
                         'send_mail' => 'always',
+                        'include_message_in_mail' => true,
+                        'include_message_in_log' => false,
                     ],
                 ],
             ],
@@ -117,6 +120,8 @@ class ConfigurationTest extends TestCase
                     'failure' => [
                         'stop_program' => 'always',
                         'send_mail' => 'always',
+                        'include_message_in_mail' => true,
+                        'include_message_in_log' => false,
                     ],
                 ],
             ],
@@ -129,6 +134,78 @@ class ConfigurationTest extends TestCase
         ];
 
         $this->assertSame($expected, $configuration);
+    }
+
+    public function testConfigWithFailureOptions(): void
+    {
+        $configuration = $this->processConfiguration([
+            'supervisor' => [
+                'host' => '127.0.0.1',
+            ],
+            'transports' => [
+                'transport1' => [
+                    'program' => 'program1',
+                    'failure' => [
+                        'stop_program' => 'will-not-retry',
+                        'send_mail' => 'never',
+                        'include_message_in_mail' => false,
+                        'include_message_in_log' => true,
+                    ],
+                ],
+            ],
+            'mailer' => [
+                'from' => 'from@domain.com',
+                'to' => ['to@domain.com'],
+            ],
+        ]);
+
+        $this->assertSame([
+            'transport1' => [
+                'program' => 'program1',
+                'failure' => [
+                    'stop_program' => 'will-not-retry',
+                    'send_mail' => 'never',
+                    'include_message_in_mail' => false,
+                    'include_message_in_log' => true,
+                ],
+            ],
+        ], $configuration['transports']);
+    }
+
+    #[DataProvider('getTestConfigWithInvalidIncludeMessageProvider')]
+    public function testConfigWithInvalidIncludeMessage(string $option): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage(\sprintf('Invalid type for path "ecommit_messenger_supervisor.transports.transport1.failure.%s". Expected "bool", but got "string".', $option));
+
+        $this->processConfiguration([
+            'supervisor' => [
+                'host' => '127.0.0.1',
+            ],
+            'transports' => [
+                'transport1' => [
+                    'program' => 'program1',
+                    'failure' => [
+                        $option => 'bad',
+                    ],
+                ],
+            ],
+            'mailer' => [
+                'from' => 'from@domain.com',
+                'to' => ['to@domain.com'],
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<array{0: string}>
+     */
+    public static function getTestConfigWithInvalidIncludeMessageProvider(): array
+    {
+        return [
+            ['include_message_in_mail'],
+            ['include_message_in_log'],
+        ];
     }
 
     public function testConfigWithInvalidFailureStopProgram(): void
