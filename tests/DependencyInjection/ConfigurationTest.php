@@ -40,6 +40,11 @@ class ConfigurationTest extends TestCase
                 'timeout' => 3600,
             ],
             'transports' => [],
+            'mailer' => [
+                'from' => null,
+                'to' => [],
+                'subject' => '[Supervisor][<server>][<program>] Error',
+            ],
             'failure_event_priority' => 10,
         ];
 
@@ -404,6 +409,86 @@ class ConfigurationTest extends TestCase
                 'transport1' => 'program1',
             ],
         ]);
+    }
+
+    /**
+     * @param array<mixed> $mailer
+     * @param array<mixed> $expectedMailer
+     */
+    #[DataProvider('getTestMailerNotRequiredWhenNoTransportCanSendMailProvider')]
+    public function testMailerNotRequiredWhenNoTransportCanSendMail(array $mailer, array $expectedMailer): void
+    {
+        $config = [
+            'supervisor' => [
+                'host' => '127.0.0.1',
+            ],
+            'transports' => [
+                'transport1' => [
+                    'program' => 'program1',
+                    'failure' => [
+                        'send_mail' => 'never',
+                    ],
+                ],
+                'transport2' => [
+                    'program' => 'program2',
+                    'failure' => [
+                        'stop_program' => 'never',
+                        'send_mail' => 'never',
+                    ],
+                ],
+            ],
+        ];
+        if ($mailer) {
+            $config['mailer'] = $mailer;
+        }
+
+        $configuration = $this->processConfiguration($config);
+
+        $this->assertSame($expectedMailer, $configuration['mailer']);
+    }
+
+    /**
+     * @return array<array{0: array<mixed>, 1: array<mixed>}>
+     */
+    public static function getTestMailerNotRequiredWhenNoTransportCanSendMailProvider(): array
+    {
+        return [
+            [[], ['from' => null, 'to' => [], 'subject' => '[Supervisor][<server>][<program>] Error']],
+            [['from' => 'from@domain.com'], ['from' => 'from@domain.com', 'to' => [], 'subject' => '[Supervisor][<server>][<program>] Error']],
+        ];
+    }
+
+    /**
+     * @param array<string, array<mixed>|string> $transports
+     */
+    #[DataProvider('getTestMailerRequiredWhenATransportCanSendMailProvider')]
+    public function testMailerRequiredWhenATransportCanSendMail(array $transports): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Invalid configuration for path "ecommit_messenger_supervisor": mailer option must be configured (from and to) when a transport can send an email (send_mail option other than "never")');
+
+        $this->processConfiguration([
+            'supervisor' => [
+                'host' => '127.0.0.1',
+            ],
+            'transports' => $transports,
+        ]);
+    }
+
+    /**
+     * @return array<array{0: array<string, array<mixed>|string>}>
+     */
+    public static function getTestMailerRequiredWhenATransportCanSendMailProvider(): array
+    {
+        return [
+            'default send_mail' => [['transport1' => 'program1']],
+            'always' => [['transport1' => ['program' => 'program1', 'failure' => ['send_mail' => 'always']]]],
+            'will-not-retry' => [['transport1' => ['program' => 'program1', 'failure' => ['send_mail' => 'will-not-retry']]]],
+            'never and always' => [[
+                'transport1' => ['program' => 'program1', 'failure' => ['send_mail' => 'never']],
+                'transport2' => ['program' => 'program2', 'failure' => ['send_mail' => 'always']],
+            ]],
+        ];
     }
 
     /**

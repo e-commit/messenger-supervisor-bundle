@@ -103,6 +103,7 @@ class Configuration implements ConfigurationInterface
                     ->end()
                 ->end()
                 ->arrayNode('mailer')
+                    ->addDefaultsIfNotSet()
                     ->children()
                         ->scalarNode('from')
                             ->defaultNull()
@@ -132,13 +133,20 @@ class Configuration implements ConfigurationInterface
             ->validate()
                 ->ifTrue(static function (mixed $v): bool {
                     /** @var ProcessedConfiguration $v */
-                    if (0 === \count($v['transports']) || (!empty($v['mailer']['from']) && !empty($v['mailer']['to']))) {
+                    if (!empty($v['mailer']['from']) && !empty($v['mailer']['to'])) {
                         return false;
                     }
 
-                    return true;
+                    // The mailer is required only if a transport can send an email
+                    foreach ($v['transports'] as $transport) {
+                        if (WorkerMessageFailedEventListener::FAILURE_ACTION_NEVER !== $transport['failure']['send_mail']) {
+                            return true;
+                        }
+                    }
+
+                    return false;
                 })
-                ->thenInvalid('mailer option must be configured')
+                ->thenInvalid('mailer option must be configured (from and to) when a transport can send an email (send_mail option other than "never")')
             ->end()
         ;
 

@@ -99,8 +99,8 @@ ecommit_messenger_supervisor:
 
     #Mailer configuration
     mailer:
-        from: from@domain.com #Sender - Required if a program is setting with send_mail=true option
-        to: to@domain.com #Recipient - Required if a program is setting with send_mail=true option
+        from: from@domain.com #Sender - Required if at least one transport can send an email (send_mail option other than "never")
+        to: to@domain.com #Recipient - Required if at least one transport can send an email (send_mail option other than "never")
         #You can use multiple recipients:
         #to: ['to1@domain.com', 'to2@domain.com']
         #subject: "[Supervisor][<server>][<program>] Error" #Suject - Not required - Default value : "[Supervisor][<program>] Error"
@@ -122,7 +122,8 @@ Symfony Messenger only logs a `warning` when the message will be retried: with a
 
 > **_NOTE:_** If your application also sends its Monolog errors by email in the environment of the workers, each
 > failure sends two emails (the bundle email and the Monolog email). Choose one of them: use the `send_mail: never`
-> option or do not send the Monolog errors by email in the environment of the workers.
+> option (if all the transports use it, the `mailer` configuration is not required) or do not send the Monolog errors
+> by email in the environment of the workers.
 
 Example: write the logs of the bundle in a dedicated file
 
